@@ -1,6 +1,6 @@
 .table-overflow {
-    overflow-x: scroll;
-    width: 101%;
+    overflow-x: auto;
+    width: 100%;
     display: block;
 
 }

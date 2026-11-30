@@ -487,7 +487,7 @@ class StudentDatabase extends Component {
           </Modal.Content>
         </Modal>
         <Header as='h4'>Student Database </Header>
-        <Container>
+        <Container fluid>
           <div>
             Total Count: {residents.count}
           </div>
