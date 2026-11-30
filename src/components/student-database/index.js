@@ -78,6 +78,7 @@ class StudentDatabase extends Component {
     loading: true,
     currentResidentDownloadUrl: '',
     allResidents: false,
+    studentsOnly: true,
     residentSearch: "",
     inCampus: "",
     activeResident: {},
@@ -97,7 +98,7 @@ class StudentDatabase extends Component {
     let url = `${residentUrl(this.props.activeHostel)}?is_student=true`
 
     this.setState({
-      currentResidentDownloadUrl: residentDownloadUrl(this.props.activeHostel)
+      currentResidentDownloadUrl: `${residentDownloadUrl(this.props.activeHostel)}?is_student=true`
     })
 
     if (this.props.activeHostel == 'nor') {
@@ -116,13 +117,17 @@ class StudentDatabase extends Component {
   }
 
   onChange = (event, { name, value }) => {
-    let filter = 'is_student=true&'
+    let filter = ''
     if (this.state.hasOwnProperty(name)) {
       let updatedState = { [name]: value }
       if (name == 'allResidents' && !value) {
         updatedState.filterBhawan = []
       }
       this.setState(updatedState, () => {
+
+        if (this.state.studentsOnly) {
+          filter = `${filter}is_student=true&`
+        }
 
         if (this.state.filterBranch != '') {
           filter = `${filter}branch=${this.state.filterBranch}&`
@@ -350,6 +355,7 @@ class StudentDatabase extends Component {
       feeTypeFilter,
       currentResidentDownloadUrl,
       allResidents,
+      studentsOnly,
       residentSearch,
       inCampus,
       open,
@@ -611,6 +617,16 @@ class StudentDatabase extends Component {
               options={feeOptions}
               selection
             />
+            {!nonResident &&
+              <Checkbox
+                name="studentsOnly"
+                checked={studentsOnly}
+                label="Students only"
+                onChange={(e, { name, checked }) =>
+                  this.onChange(e, { name: name, value: checked })
+                }
+              />
+            }
             {!nonResident &&
               <Checkbox
                 name="allResidents"
