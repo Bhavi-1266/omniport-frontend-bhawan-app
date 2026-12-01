@@ -82,6 +82,9 @@ class StudentDatabase extends Component {
     residentSearch: "",
     inCampus: "",
     activeResident: {},
+    deregistering: null,
+    leavingDate: '',
+    deregisterLoading: false,
     previousRecords: [],
     feeTypeFilter: "",
     file: null,
@@ -225,14 +228,24 @@ class StudentDatabase extends Component {
   }
 
   deregisterResident = (resident) => {
-    if (!window.confirm(`Deregister ${resident.residentName} (${resident.enrolmentNumber}) from this Bhawan?`)) {
-      return
-    }
+    this.setState({
+      deregistering: resident,
+      leavingDate: moment().format('YYYY-MM-DD'),
+    })
+  }
+
+  closeDeregister = () => {
+    this.setState({ deregistering: null, deregisterLoading: false })
+  }
+
+  confirmDeregister = () => {
+    const { deregistering: resident, leavingDate } = this.state
+    this.setState({ deregisterLoading: true })
     this.props.deregister(
-      deregisterUrl(resident.hostelCode, resident.person),
+      `${deregisterUrl(resident.hostelCode, resident.person)}?end_date=${leavingDate}`,
       (res) => {
         toast({ type: 'success', title: res.data, animation: 'fade up', icon: 'smile outline', time: 4000 })
-        this.setState({ loading: true, activePage: 1 })
+        this.setState({ deregistering: null, deregisterLoading: false, loading: true, activePage: 1 })
         this.props.getResidents(
           `${residentUrl(this.props.activeHostel)}?${this.state.filter || 'is_student=true'}`,
           this.successCallBack,
@@ -240,6 +253,7 @@ class StudentDatabase extends Component {
         )
       },
       (err) => {
+        this.setState({ deregisterLoading: false })
         const data = err.response && err.response.data
         toast({
           type: 'error',
@@ -485,6 +499,39 @@ class StudentDatabase extends Component {
               </div>
             </Modal.Description>
           </Modal.Content>
+        </Modal>
+        <Modal
+          size='tiny'
+          open={!!this.state.deregistering}
+          onClose={this.closeDeregister}
+        >
+          <Modal.Header>Deregister from this Bhawan</Modal.Header>
+          <Modal.Content>
+            {this.state.deregistering && (
+              <p>
+                {this.state.deregistering.residentName} ({this.state.deregistering.enrolmentNumber})
+              </p>
+            )}
+            <label>Date of Leaving</label>
+            <Input
+              fluid
+              type='date'
+              value={this.state.leavingDate}
+              max={moment().format('YYYY-MM-DD')}
+              onChange={(e, { value }) => this.setState({ leavingDate: value })}
+            />
+          </Modal.Content>
+          <Modal.Actions>
+            <Button onClick={this.closeDeregister}>Cancel</Button>
+            <Button
+              negative
+              loading={this.state.deregisterLoading}
+              disabled={!this.state.leavingDate || this.state.deregisterLoading}
+              onClick={this.confirmDeregister}
+            >
+              Deregister
+            </Button>
+          </Modal.Actions>
         </Modal>
         <Header as='h4'>Student Database </Header>
         <Container fluid>

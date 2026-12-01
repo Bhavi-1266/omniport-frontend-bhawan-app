@@ -66,6 +66,7 @@ class RegisterStudent extends React.Component {
       mothersName: '',
       mothersContact: '',
       isResident: false,
+      leavingDate: moment().format('YYYY-MM-DD'),
     }
     this.delayedCallback = _.debounce(this.ajaxCall, 300)
   }
@@ -145,6 +146,7 @@ class RegisterStudent extends React.Component {
       { selected: data.value,
         name: data.value.person.fullName,
         loading: true,
+        leavingDate: moment().format('YYYY-MM-DD'),
       })
     this.props.searchResident(
       residentSearchUrl(this.props.activeHostel, data.value.enrolmentNumber),
@@ -320,7 +322,11 @@ class RegisterStudent extends React.Component {
   }
 
   deRegisterStudent = () => {
+    const { leavingDate } = this.state
     let url = deregisterUrl(this.props.activeHostel, this.state.selected.person.id)
+    if (leavingDate) {
+      url = `${url}?end_date=${leavingDate}`
+    }
     this.setState({
       deregisterLoading: true,
     })
@@ -349,9 +355,10 @@ class RegisterStudent extends React.Component {
     this.setState({
       deregisterLoading: false,
     })
+    const data = err && err.response && err.response.data
     toast({
       type: 'error',
-      title: "Unable to register student please try again",
+      title: (data && data.error) || 'Unable to deregister student, please try again',
       animation: 'fade up',
       icon: 'frown outline',
       time: 4000,
@@ -485,7 +492,8 @@ class RegisterStudent extends React.Component {
       editLoading,
       registerLoading,
       deregisterLoading,
-      isResident
+      isResident,
+      leavingDate,
     } = this.state
     const { constants } = this.props;
     let feeOptions = [];
@@ -790,6 +798,18 @@ class RegisterStudent extends React.Component {
                   This student is already registered in this bhawan. Use Edit Resident to update their details.
                 </div>
               )}
+              <Form.Group fluid widths='equal'>
+                <Form.Field>
+                  <label>Date of Leaving (used by Deregister)</label>
+                  <Input
+                    name='leavingDate'
+                    type='date'
+                    value={leavingDate}
+                    max={moment().format('YYYY-MM-DD')}
+                    onChange={this.fieldsChange}
+                  />
+                </Form.Field>
+              </Form.Group>
               <div>
               <Button
                   primary
@@ -814,7 +834,7 @@ class RegisterStudent extends React.Component {
                   type='submit'
                   onClick={this.deRegisterStudent}
                   loading={deregisterLoading}
-                  disabled={!selected}
+                  disabled={!selected || !leavingDate}
                 >
                   Deregister
                 </Button>
